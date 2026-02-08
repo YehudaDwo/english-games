@@ -1,0 +1,277 @@
+import React, { useState, useEffect } from 'react';
+import { ChevronRight, RefreshCw, CheckCircle2, XCircle, Home, Trophy, Loader2 } from 'lucide-react';
+
+const App = () => {
+  const [mode, setMode] = useState('menu'); // 'menu', 'quiz'
+  const [subType, setSubType] = useState(''); // 'hasHave', 'thereIsAre'
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [score, setScore] = useState(0);
+  const [showResult, setShowResult] = useState(false);
+  const [feedback, setFeedback] = useState(null); // 'correct', 'wrong', null
+  const [shuffledQuestions, setShuffledQuestions] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const apiKey = ""; // The environment provides the key
+
+  // Base questions from the worksheets as fallback
+  const fallbackQuestions = {
+    hasHave: [
+      { sentence: "I ___ a birthday party today.", options: ["have", "has"], correct: "have" },
+      { sentence: "Some animals ___ four legs.", options: ["have", "has"], correct: "have" },
+      { sentence: "Birds ___ two legs.", options: ["have", "has"], correct: "have" },
+      { sentence: "That old man ___ a red bag.", options: ["have", "has"], correct: "has" },
+      { sentence: "Gad and I ___ a lot of homework.", options: ["have", "has"], correct: "have" },
+      { sentence: "My sister ___ long hair.", options: ["have", "has"], correct: "has" },
+      { sentence: "My cat ___ green eyes.", options: ["have", "has"], correct: "has" },
+    ],
+    thereIsAre: [
+      { sentence: "___ one pupil in the classroom.", options: ["There is", "There are"], correct: "There is" },
+      { sentence: "___ some pencils on the table.", options: ["There is", "There are"], correct: "There are" },
+      { sentence: "___ a shoe on the floor.", options: ["There is", "There are"], correct: "There is" },
+      { sentence: "___ ten pupils in the schoolyard.", options: ["There is", "There are"], correct: "There are" },
+    ]
+  };
+
+  const fetchAiQuestions = async (type) => {
+    const prompt = type === 'hasHave' 
+      ? "Generate 10 basic English sentences for children (A1 level) where the missing word is either 'has' or 'have'. Use simple subjects like 'The boy', 'We', 'They', 'My dog', 'Sara and Tom'. Use ___ for the blank."
+      : "Generate 10 basic English sentences for children (A1 level) where the missing words are either 'There is' or 'There are'. Use simple objects like 'a cat', 'some toys', 'five apples', 'a teacher'. Use ___ for the blank.";
+
+    const schema = {
+      type: "OBJECT",
+      properties: {
+        questions: {
+          type: "ARRAY",
+          items: {
+            type: "OBJECT",
+            properties: {
+              sentence: { type: "STRING" },
+              options: { type: "ARRAY", items: { type: "STRING" } },
+              correct: { type: "STRING" }
+            },
+            required: ["sentence", "options", "correct"]
+          }
+        }
+      },
+      required: ["questions"]
+    };
+
+    const payload = {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseSchema: schema
+      }
+    };
+
+    const callApi = async (retryCount = 0) => {
+      try {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        
+        if (!response.ok) throw new Error('API Error');
+        const result = await response.json();
+        return JSON.parse(result.candidates[0].content.parts[0].text).questions;
+      } catch (error) {
+        if (retryCount < 5) {
+          const delay = Math.pow(2, retryCount) * 1000;
+          await new Promise(resolve => setTimeout(resolve, delay));
+          return callApi(retryCount + 1);
+        }
+        throw error;
+      }
+    };
+
+    return callApi();
+  };
+
+  const startQuiz = async (type) => {
+    setIsLoading(true);
+    setSubType(type);
+    setMode('quiz');
+    setCurrentQuestionIndex(0);
+    setScore(0);
+    setShowResult(false);
+    setFeedback(null);
+
+    try {
+      const aiQuestions = await fetchAiQuestions(type);
+      setShuffledQuestions(aiQuestions);
+    } catch (error) {
+      // Fallback to static list if AI fails
+      const qList = [...fallbackQuestions[type]].sort(() => Math.random() - 0.5);
+      setShuffledQuestions(qList);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleAnswer = (answer) => {
+    if (feedback || isLoading) return;
+
+    const isCorrect = answer === shuffledQuestions[currentQuestionIndex].correct;
+    if (isCorrect) {
+      setScore(s => s + 1);
+      setFeedback('correct');
+    } else {
+      setFeedback('wrong');
+    }
+
+    setTimeout(() => {
+      setFeedback(null);
+      if (currentQuestionIndex + 1 < shuffledQuestions.length) {
+        setCurrentQuestionIndex(i => i + 1);
+      } else {
+        setShowResult(true);
+      }
+    }, 1200);
+  };
+
+  const resetToMenu = () => {
+    setMode('menu');
+    setSubType('');
+    setShowResult(false);
+    setIsLoading(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 flex flex-col items-center p-4 md:p-8" dir="rtl">
+      <header className="w-full max-w-2xl flex justify-between items-center mb-8">
+        <h1 className="text-2xl font-bold text-indigo-600">אנגלית בכיף 🇬🇧</h1>
+        {mode !== 'menu' && (
+          <button onClick={resetToMenu} className="p-2 hover:bg-slate-200 rounded-full transition-colors">
+            <Home size={24} className="text-slate-600" />
+          </button>
+        )}
+      </header>
+
+      <main className="w-full max-w-2xl bg-white rounded-3xl shadow-xl shadow-slate-200/50 overflow-hidden border border-slate-100 relative">
+        
+        {mode === 'menu' && (
+          <div className="p-8 flex flex-col gap-6">
+            <div className="text-center mb-4">
+              <h2 className="text-xl font-semibold mb-2">בחר נושא לתרגול:</h2>
+              <p className="text-slate-500">הבינה המלאכותית תכין עבורך משפטים חדשים!</p>
+            </div>
+            
+            <button 
+              onClick={() => startQuiz('hasHave')}
+              className="group flex items-center justify-between p-6 bg-gradient-to-r from-indigo-500 to-blue-600 text-white rounded-2xl hover:shadow-lg hover:scale-[1.02] transition-all"
+            >
+              <div className="text-right">
+                <span className="text-2xl font-black block">Has / Have</span>
+                <span className="text-sm opacity-90">משפטים חדשים בכל פעם</span>
+              </div>
+              <ChevronRight className="group-hover:translate-x-[-4px] transition-transform" />
+            </button>
+
+            <button 
+              onClick={() => startQuiz('thereIsAre')}
+              className="group flex items-center justify-between p-6 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-2xl hover:shadow-lg hover:scale-[1.02] transition-all"
+            >
+              <div className="text-right">
+                <span className="text-2xl font-black block">There is / Are</span>
+                <span className="text-sm opacity-90">תרגול מגוון ודינמי</span>
+              </div>
+              <ChevronRight className="group-hover:translate-x-[-4px] transition-transform" />
+            </button>
+          </div>
+        )}
+
+        {mode === 'quiz' && !showResult && (
+          <div className="p-6 md:p-10 flex flex-col min-h-[400px]">
+            {isLoading ? (
+              <div className="flex-grow flex flex-col items-center justify-center gap-4">
+                <Loader2 className="animate-spin text-indigo-500" size={48} />
+                <p className="text-slate-500 font-medium">מייצר משפטים חדשים עבורך...</p>
+              </div>
+            ) : (
+              <>
+                <div className="flex justify-between items-center mb-8 text-sm font-medium text-slate-400">
+                  <span>שאלה {currentQuestionIndex + 1} מתוך {shuffledQuestions.length}</span>
+                  <div className="w-32 h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div 
+                      className="h-full bg-indigo-500 transition-all duration-300"
+                      style={{ width: `${((currentQuestionIndex + 1) / shuffledQuestions.length) * 100}%` }}
+                    />
+                  </div>
+                  <span>ניקוד: {score}</span>
+                </div>
+
+                <div className="flex-grow flex flex-col items-center justify-center gap-10">
+                  <div className="text-center" dir="ltr">
+                    <p className="text-2xl md:text-3xl font-medium leading-relaxed text-slate-800">
+                      {shuffledQuestions[currentQuestionIndex]?.sentence.split('___').map((part, i, arr) => (
+                        <React.Fragment key={i}>
+                          {part}
+                          {i < arr.length - 1 && (
+                            <span className={`mx-2 inline-block min-w-[80px] border-b-4 ${feedback === 'correct' ? 'border-emerald-500 text-emerald-600 animate-bounce' : feedback === 'wrong' ? 'border-rose-500 text-rose-600 animate-shake' : 'border-slate-300 text-indigo-600'}`}>
+                              {feedback ? shuffledQuestions[currentQuestionIndex].correct : '___'}
+                            </span>
+                          )}
+                        </React.Fragment>
+                      ))}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 w-full max-w-md" dir="ltr">
+                    {shuffledQuestions[currentQuestionIndex]?.options.map((option) => (
+                      <button
+                        key={option}
+                        disabled={!!feedback}
+                        onClick={() => handleAnswer(option)}
+                        className={`py-5 px-6 text-xl font-bold rounded-2xl transition-all ${!feedback ? 'bg-slate-100 hover:bg-indigo-100' : option === shuffledQuestions[currentQuestionIndex].correct ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400 opacity-50'}`}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {showResult && (
+          <div className="p-10 flex flex-col items-center text-center">
+            <div className="w-20 h-20 bg-amber-100 rounded-full flex items-center justify-center mb-6">
+              <Trophy size={40} className="text-amber-500" />
+            </div>
+            <h2 className="text-2xl font-bold mb-6">סיימת את התרגול!</h2>
+            <div className="bg-slate-50 rounded-2xl p-6 w-full mb-8 flex justify-around">
+              <div>
+                <span className="block text-xs text-slate-400">ציון</span>
+                <span className="text-3xl font-black text-indigo-600">{Math.round((score / shuffledQuestions.length) * 100)}</span>
+              </div>
+              <div className="w-[1px] bg-slate-200" />
+              <div>
+                <span className="block text-xs text-slate-400">נכונות</span>
+                <span className="text-3xl font-black text-slate-800">{score}/{shuffledQuestions.length}</span>
+              </div>
+            </div>
+            <div className="flex gap-4 w-full">
+              <button onClick={() => startQuiz(subType)} className="flex-1 flex items-center justify-center gap-2 py-4 bg-indigo-600 text-white rounded-xl font-bold">
+                <RefreshCw size={18} /> שחק שוב
+              </button>
+              <button onClick={resetToMenu} className="flex-1 py-4 bg-slate-100 text-slate-700 rounded-xl font-bold">תפריט</button>
+            </div>
+          </div>
+        )}
+      </main>
+
+      <style>{`
+        @keyframes shake {
+          0%, 100% { transform: translateX(0); }
+          25% { transform: translateX(-4px); }
+          75% { transform: translateX(4px); }
+        }
+        .animate-shake { animation: shake 0.2s ease-in-out infinite; }
+      `}</style>
+    </div>
+  );
+};
+
+export default App;
