@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Unit Check – מילים</title>
-<meta name="claude:search" content="Vocabulary practice app for a school English unit: flip cards that show an English word and reveal its Hebrew meaning, with known / not-known marking and a final score. Includes a timed multiple-choice game where the pace speeds up and three mistakes end the round. Looks like index cards and a school notebook in blue ink with a yellow highlighter.">
+<meta name="claude:search" content="Vocabulary practice app for a school English unit: flip cards that show an English word and reveal its Hebrew meaning, with known / not-known marking and a final score. Also has picture-to-word, picture-to-sentence and fill-in-the-blank exercises, plus an am/is/are/have/has grammar drill. Includes a timed multiple-choice game where the pace speeds up and three mistakes end the round. Looks like index cards and a school notebook in blue ink with a yellow highlighter.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -43,7 +43,7 @@ h1 mark{background:linear-gradient(transparent 55%,var(--hl) 55% 90%,transparent
 .back{width:44px;height:44px;border-radius:12px;background:var(--paper);display:grid;place-items:center;flex:none;box-shadow:0 2px 0 var(--line)}
 .prog{flex:1;height:12px;border-radius:9px;background:var(--line);overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:var(--blue);border-radius:9px;transition:width .3s}
-.count{font-weight:700;font-size:15px;color:var(--soft);white-space:nowrap}
+.count{direction:ltr;unicode-bidi:isolate;font-weight:700;font-size:15px;color:var(--soft);white-space:nowrap}
 .stage{flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:10px 0}
 .card{position:relative;height:min(52vh,340px);perspective:1200px;width:100%}
 .card .in{position:absolute;inset:0;transition:transform .45s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}
@@ -91,6 +91,26 @@ h1 mark{background:linear-gradient(transparent 55%,var(--hl) 55% 90%,transparent
 .pop{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;font-size:30px;font-weight:800;color:var(--blue);opacity:0}
 .pop.go{animation:pop .9s}
 @keyframes pop{0%{opacity:0;transform:scale(.6)}25%{opacity:1;transform:scale(1.1)}80%{opacity:1}100%{opacity:0;transform:scale(1)}}
+.sect{font-size:15px;font-weight:700;color:var(--soft);margin:26px 0 10px}
+.mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mini .tile{flex-direction:column;align-items:flex-start;gap:6px;padding:16px}
+.mini .tile b{font-size:18px}.mini .tile span{font-size:14px;line-height:1.35}
+.ico{font-size:34px;line-height:1}
+.mini .wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px}
+.qp{background:var(--paper);border-radius:22px;padding:26px 18px;text-align:center;box-shadow:0 3px 0 var(--line),0 16px 40px var(--shadow);min-height:170px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px}
+.pic{font-size:clamp(70px,22vw,110px);line-height:1.1}
+.ask{color:var(--soft);font-size:15px}
+.sent{font-family:Fredoka,Rubik,sans-serif;direction:ltr;font-size:clamp(22px,6vw,30px);line-height:1.35;font-weight:500}
+.blank{display:inline-block;min-width:3.2em;border-bottom:3px solid var(--blue);color:var(--blue);font-weight:700;padding:0 4px}
+.blank.ok{color:var(--green);border-color:var(--green)}
+.qo{display:grid;gap:10px;margin-top:16px}
+.qo.five{direction:ltr;grid-template-columns:repeat(3,minmax(0,1fr))}.qo.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+.qo .opt{font-family:Fredoka,Rubik,sans-serif;direction:ltr;font-size:20px;font-weight:600}
+.qo .opt.s{font-size:18px;text-align:left;line-height:1.35;padding:14px 16px}
+.fb{min-height:64px;margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.fb p{margin:0;font-weight:500;text-align:center}.fb .good{color:var(--green)}.fb .oops{color:var(--red)}
+.fb .tip{background:var(--hl);color:#16213f;border-radius:12px;padding:8px 12px;font-size:15px;text-align:center}
+.inline-say{display:inline-grid;place-items:center;width:40px;height:40px;vertical-align:middle;color:var(--blue)}
 @media(prefers-reduced-motion:reduce){.card .in{transition:none}.opt.bad,.pop.go{animation:none}}
 </style>
 </head>
@@ -115,6 +135,16 @@ h1 mark{background:linear-gradient(transparent 55%,var(--hl) 55% 90%,transparent
    <div><b>מירוץ נגד השעון</b><span>בוחרים תרגום נכון מתוך 3. כל שלב מהיר יותר, 3 פסילות</span></div>
   </button>
  </div>
+ <p class="sect">תרגולים עם המילים</p>
+ <div class="mini">
+  <button class="tile" data-q="pic"><span class="ico">🏝️</span><b>מילה לתמונה</b><span>רואים תמונה ובוחרים את המילה</span></button>
+  <button class="tile" data-q="ps"><span class="ico">🖼️</span><b>משפט לתמונה</b><span>בוחרים את המשפט שמתאים לתמונה</span></button>
+  <button class="tile wide" data-q="fill"><span class="ico">✏️</span><div><b>השלמת משפטים</b><span>בוחרים את המילה החסרה במשפט</span></div></button>
+ </div>
+ <p class="sect">דקדוק</p>
+ <div class="mini">
+  <button class="tile wide" data-q="be"><span class="ico en" style="font-size:22px;font-weight:700;color:var(--blue)">is / has</span><div><b>am / is / are / have / has</b><span>משלימים את המשפט עם המילה הנכונה</span></div></button>
+ </div>
  <p class="best" id="best"></p>
 </section>
 
@@ -133,6 +163,14 @@ h1 mark{background:linear-gradient(transparent 55%,var(--hl) 55% 90%,transparent
  <div class="timer"><i id="g-timer"></i></div>
  <div class="q"><div class="word en" id="g-word"></div></div>
  <div class="opts" id="g-opts"></div>
+</section>
+
+<section class="view" id="v-quiz">
+ <div class="bar"><button class="back" data-home aria-label="חזרה"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  <div class="prog"><i id="q-prog"></i></div><span class="count" id="q-count"></span></div>
+ <div class="qp" id="q-prompt"></div>
+ <div class="qo" id="q-opts"></div>
+ <div class="fb" id="q-fb"></div>
 </section>
 
 <section class="view" id="v-res"><div class="res" id="res"></div></section>
@@ -274,6 +312,122 @@ function gameOver(){
  show("v-res");
 }
 
+/* ---------- exercises ---------- */
+const HE=Object.fromEntries(A.concat(B));
+const PIC=[["🏝️","island"],["🏔️","mountain"],["🌳🌻","nature"],["📸","take a picture"],["🚆","take a train"],["🏃‍♀️🚆","catch (a train)"],["⚽👧👦","team"],["🥶❄️","the cold"],["😨","afraid"],["🧠","clever"],["😊","glad"],["👊","hit"],["❤️","love"],["🤗🏠","welcome"],["🚶‍♀️🚪","leave"],["🌟🎤","famous"],["🛋️","comfortable"],["🏷️💲","cost"],["🍕📱","order"],["🛬","arrive"],["1000","thousand"],["👀","see"],["😘","kiss"],["🧑‍⚕️","nurse"],["🩺💊","medical"],["🤒","get the flu"],["💬📱","message"],["🏆","competition"],["📅","date"],["💯","perfect"],["🧺🐚","collect"],["🏠🚶","come home"],["📖👵","tell a story"],["❌✏️","make a mistake"],["😔","sorry"],["😋🍰","tasty"],["👖🔑","pocket"],["😃💪","feel well"]];
+const PS=[["🏝️","We are on a small island.","We are on a high mountain.","We are at the train station."],
+["🏔️","They climb a high mountain.","They swim near the island.","They eat in a restaurant."],
+["📸🐶","She takes a picture of her dog.","She takes a train with her dog.","She tells a story to her dog."],
+["🚆","We take a train to Haifa.","We take a picture in Haifa.","We get the flu in Haifa."],
+["🤒","Dan has the flu. He doesn't feel well.","Dan feels very well today.","Dan won the competition."],
+["🏆","Our team won the competition!","Our team lost the key.","Our team is afraid of the cold."],
+["🥶❄️","It's very cold today. Take care!","It's very hot today.","This is a tasty cake."],
+["😋🍰","This cake is really tasty!","This cake is very comfortable.","This cake is afraid of the dark."],
+["📖👵","Grandma tells a story.","Grandma takes a train.","Grandma collects shells."],
+["🧺🐚","I collect shells on the beach.","I order a pizza on the beach.","I take off my hat on the beach."],
+["💬📱","I got a message from my friend.","I got a kiss from my friend.","I got the flu from my friend."],
+["🧑‍⚕️","The nurse helps sick people.","The nurse is on a high mountain.","The nurse won the competition."],
+["😨👻","She is afraid of the ghost.","She is glad to see the ghost.","She kisses the ghost."],
+["🛋️","This sofa is very comfortable.","This sofa is very tasty.","This sofa is very clever."],
+["🛬","The plane arrives at the airport.","The plane is in my pocket.","The plane tells a story."],
+["🍕📱","Dad orders a pizza.","Dad collects a pizza.","Dad takes a picture of a train."],
+["📅","What is the date today?","What is the reason today?","Where is the island today?"],
+["❌✏️","Oops! I made a mistake.","Hooray! I won the competition.","Yes! I feel very well."],
+["🏠🚶","Mom comes home at five o'clock.","Mom leaves the island at five o'clock.","Mom takes a picture at five o'clock."],
+["😘👶","The mother kisses her baby.","The baby is on a mountain.","The baby takes a train."],
+["🌟🎤","She is a famous singer.","She is a famous nurse.","She is a clever island."],
+["👖🔑","The key is in my pocket.","The key is on the mountain.","The key is in the cake."],
+["👋🏠","Welcome to our home!","Goodbye, I'm leaving!","Sorry, I made a mistake!"],
+["😔","I'm sorry. I made a mistake.","I'm glad. I won!","I'm full, thank you."],
+["🚌👥","The bus is full.","The bus is empty.","The bus is tasty."],
+["🎉✉️","I want to invite you to my party.","I want to collect your party.","I want to hit your party."]];
+const FILL=[["I am ___ of big dogs.","afraid","glad","tasty","full"],
+["My brother is very ___. He knows everything!","clever","tasty","full","afraid"],
+["This chair is very ___. I can sleep on it.","comfortable","famous","clever","medical"],
+["Cyprus is an ___ in the sea.","island","team","order","nature"],
+["Hurry! We need to ___ the train at seven.","catch","hit","kiss","keep"],
+["How much does this book ___?","cost","order","pick","return"],
+["Everybody knows her. She is very ___.","famous","full","sorry","comfortable"],
+["Please take ___ your shoes before you come in.","off","on","away","about"],
+["Our ___ won the game!","team","pocket","reason","date"],
+["I'm ___ to see you!","glad","afraid","full","medical"],
+["It's cold outside. Take ___!","care","off","away","home"],
+["I am sick. I don't feel ___.","well","full","tasty","perfect"],
+["I drink tea ___ of coffee.","instead","against","almost","both"],
+["The bus is ___. There are no free seats.","full","clever","tasty","famous"],
+["Everybody makes a ___ sometimes.","mistake","message","pocket","date"],
+["I ___ you! I can't wait to see you again.","miss","hit","pick","cost"],
+["Mmm… this pizza is very ___!","tasty","clever","afraid","famous"],
+["I want to ___ all my friends to my party.","invite","hit","catch","cost"],
+["I ___ stamps from all over the world.","collect","decide","arrive","believe"],
+["It's ___ eight o'clock. Hurry up!","almost","both","instead","against"],
+["Our class won the ___!","competition","pocket","reason","nurse"],
+["100 out of 100! Your test is ___!","perfect","afraid","comfortable","full"],
+["I don't ___ you. It isn't true!","believe","collect","order","arrive"],
+["He plays computer games all the ___.","time","while","cold","date"],
+["Grandpa, please tell me a ___!","story","mistake","message","picture"],
+["What's the ___ today? It's May fifth.","date","reason","team","nature"],
+["It's late. You ___ go to bed.","should","could","both","only"],
+["___ it rains, we will stay at home.","If","So","Both","Only"],
+["My team plays ___ your team today.","against","instead","almost","about"],
+["The ___ at the hospital is very nice.","nurse","island","pocket","competition"],
+["I got a ___ on my phone.","message","mountain","nature","thousand"],
+["The train will ___ at the station at ten.","arrive","decide","believe","collect"],
+["Wait here for a ___. I'll be back soon.","while","time","cold","date"],
+["I can't ___ which ice cream to pick!","decide","arrive","hit","cost"],
+["Let's take a ___ of the mountain.","picture","train","story","mistake"],
+["She ___ my hand and smiled.","kissed","cost","arrived","decided"]];
+const BE=[["I ___ ten years old.","am"],["She ___ my best friend.","is"],["They ___ at school.","are"],["We ___ a big dog.","have"],["He ___ a new bike.","has"],["My cat ___ green eyes.","has"],["You ___ very clever.","are"],["The book ___ on the table.","is"],["My parents ___ a red car.","have"],["I ___ two brothers.","have"],["Dan and Noa ___ in the park.","are"],["The island ___ beautiful.","is"],["I ___ afraid of the dark.","am"],["She ___ long hair.","has"],["It ___ cold today.","is"],["We ___ happy today.","are"],["My grandma ___ a big garden.","has"],["The children ___ glad.","are"],["I ___ a message for you.","have"],["Tom ___ the flu.","has"],["I ___ in my room.","am"],["You ___ a nice smile.","have"],["Our team ___ ready.","is"],["The visitors ___ here.","are"],["My dog ___ a red ball.","has"],["We ___ a lot of homework.","have"],["This pizza ___ tasty.","is"],["I ___ hungry.","am"],["They ___ three cats.","have"],["Mom ___ a new phone.","has"],["The mountains ___ high.","are"],["My teacher ___ very nice.","is"],["I ___ not tired.","am"],["Birds ___ two legs.","have"],["The nurse ___ a white coat.","has"]];
+const RULE={am:"עם I משתמשים ב־am",is:"עם he / she / it (אחד) משתמשים ב־is",are:"עם we / you / they (רבים) משתמשים ב־are",have:"עם I / we / you / they משתמשים ב־have",has:"עם he / she / it (אחד) משתמשים ב־has"};
+const QT={
+ pic:{n:12,make:()=>PIC.map(([p,w])=>({pic:p,ans:w,opts:[w,...shuffle(PIC.filter(x=>x[1]!==w)).slice(0,2).map(x=>x[1])],tip:`${w} = ${HE[w]}`}))},
+ ps:{n:10,make:()=>PS.map(([p,a,...o])=>({pic:p,ans:a,opts:[a,...o],long:1,ask:"איזה משפט מתאים לתמונה?"}))},
+ fill:{n:12,make:()=>FILL.map(([t,a,...o])=>({sent:t,ans:a,opts:[a,...o],tip:HE[a]?`${a} = ${HE[a]}`:""}))},
+ be:{n:15,make:()=>BE.map(([t,a])=>({sent:t,ans:a,opts:["am","is","are","have","has"],keep:1,tip:RULE[a]}))}};
+let Q;
+function startQuiz(type,list){
+ const items=list||shuffle(QT[type].make()).slice(0,QT[type].n);
+ Q={type,items,i:0,ok:0,wrong:[]};show("v-quiz");askQ();
+}
+const sentHTML=(t,fill,ok)=>esc(t).replace("___",`<span class="blank${ok?" ok":""}">${fill?esc(fill):"&nbsp;"}</span>`);
+function askQ(){
+ const it=Q.items[Q.i],n=Q.items.length;
+ $("#q-prog").style.width=(Q.i/n*100)+"%";$("#q-count").textContent=`${Q.i+1} / ${n}`;
+ $("#q-prompt").innerHTML=it.pic?`<div class="pic">${it.pic}</div><div class="ask">${it.ask||"מה רואים בתמונה?"}</div>`
+  :`<div class="ask">בחרי את המילה החסרה</div><div class="sent">${sentHTML(it.sent)}</div>`;
+ it.shown=it.keep?it.opts:shuffle(it.opts);
+ const o=$("#q-opts");o.className="qo"+(it.keep?" five":it.long?"":" four");
+ o.innerHTML=it.shown.map((x,i)=>`<button class="opt${it.long?" s":""}" data-i="${i}">${esc(x)}</button>`).join("");
+ $("#q-fb").innerHTML="";Q.lock=false;
+}
+function answerQ(i){
+ if(Q.lock)return;Q.lock=true;
+ const it=Q.items[Q.i],btns=[...document.querySelectorAll("#q-opts .opt")],ci=it.shown.indexOf(it.ans),good=i===ci;
+ btns[ci].classList.add("ok");
+ if(good)Q.ok++;else{btns[i].classList.add("bad");Q.wrong.push(it)}
+ if(it.sent)$("#q-prompt .sent").innerHTML=sentHTML(it.sent,it.ans,1);
+ const full=it.sent?it.sent.replace("___",it.ans):it.long?it.ans:it.ans;
+ $("#q-fb").innerHTML=`<p class="${good?"good":"oops"}">${good?"נכון!":"לא נורא – התשובה הנכונה מסומנת בירוק"} <button class="inline-say" id="q-say" aria-label="השמע">${spk}</button></p>
+  ${it.tip?`<div class="tip">${esc(it.tip)}</div>`:""}<button class="big pri" id="q-next">${Q.i+1<Q.items.length?"הבא":"לתוצאות"}</button>`;
+ $("#q-say").onclick=()=>say(full);$("#q-next").onclick=nextQ;$("#q-next").focus();
+}
+function nextQ(){if(++Q.i<Q.items.length)askQ();else quizDone()}
+$("#q-opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(b)answerQ(+b.dataset.i)});
+function quizDone(){
+ const k=Q.ok,n=Q.items.length,p=k/n,type=Q.type,wr=Q.wrong.slice();
+ const msg=p===1?"מושלם!":p>=.8?"כל הכבוד!":p>=.5?"יפה מאוד!":"ממשיכים לתרגל!";
+ const line=it=>`<div class="row"><span class="en">${it.sent?esc(it.sent.replace("___",it.ans)):it.pic+" "+esc(it.ans)}</span></div>`;
+ $("#res").innerHTML=`<div class="ring">${ring(p,"var(--green)")}<div>${k}<span>מתוך ${n}</span></div></div>
+  <h2>${msg}</h2><p>ענית נכון על ${k} שאלות מתוך ${n}</p>
+  ${wr.length?`<div class="list"><h3>התשובות הנכונות לשאלות שטעית בהן</h3>${wr.map(line).join("")}</div>`:""}
+  <div class="stack">${wr.length?`<button class="big pri" id="r-miss">לתרגל שוב את הטעויות</button>`:""}
+  <button class="big ${wr.length?"sec":"pri"}" id="r-again">סיבוב חדש</button><button class="big sec" data-h>לתפריט</button></div>`;
+ if(wr.length)$("#r-miss").onclick=()=>startQuiz(type,shuffle(wr));
+ $("#r-again").onclick=()=>startQuiz(type);$("#res [data-h]").onclick=menu;
+ show("v-res");
+}
+document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>startQuiz(b.dataset.q));
+
 $("#go-cards").onclick=()=>startCards();$("#go-game").onclick=startGame;
 document.addEventListener("keydown",e=>{
  if($("#v-cards").classList.contains("on")){
@@ -281,6 +435,7 @@ document.addEventListener("keydown",e=>{
   else if(C.flipped&&(e.key==="ArrowRight"||e.key==="1"))mark(true);
   else if(C.flipped&&(e.key==="ArrowLeft"||e.key==="2"))mark(false);
  }else if($("#v-game").classList.contains("on")&&/^[123]$/.test(e.key))answer(+e.key-1);
+ else if($("#v-quiz").classList.contains("on")){if(Q.lock&&e.key==="Enter"){e.preventDefault();nextQ()}else if(!Q.lock&&/^[1-5]$/.test(e.key)&&+e.key<=Q.items[Q.i].shown.length)answerQ(+e.key-1)}
 });
 menu();
 }
