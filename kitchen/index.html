@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>In the Kitchen – מילים</title>
+<meta name="claude:search" content="Vocabulary practice app for a school English unit about cooking and food: flip cards that show an English word and reveal its Hebrew meaning, with known / not-known marking and a final score. Also has picture-to-word, picture-to-sentence and fill-in-the-blank exercises, plus an am/is/are/have/has grammar drill. Includes a timed multiple-choice game where the pace speeds up and three mistakes end the round. Looks like index cards and a school notebook in blue ink with a yellow highlighter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, encouraging, a kid's study desk
+   IDEA: index cards on a lined notebook page, marked in blue ink and yellow highlighter
+   PICTURE: the card itself, large, in the middle of the screen
+   COLOUR and TYPE: notebook white, ink blue #1d3fbf, highlighter #ffe14d, teacher red #e2463b; Fredoka for English, Rubik for Hebrew
+   LAYOUT: one centred column, top bar with back + progress, big card, two big buttons */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f7f9ff,#0f1530);--paper:light-dark(#ffffff,#18204a);--line:light-dark(#d9e3fb,#263064);
+ --ink:light-dark(#16213f,#eef2ff);--soft:light-dark(#5a6589,#a9b4dc);--blue:light-dark(#1d3fbf,#8aa6ff);
+ --hl:#ffe14d;--red:light-dark(#d8392e,#ff7b70);--green:light-dark(#178a4c,#5fd497);--shadow:light-dark(rgba(29,63,191,.16),rgba(0,0,0,.5))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+ background-image:repeating-linear-gradient(to bottom,transparent 0 35px,var(--line) 35px 36px)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 40px;min-height:100vh;display:flex;flex-direction:column}
+.view{display:none;flex:1;flex-direction:column}.view.on{display:flex}
+.en{font-family:Fredoka,Rubik,sans-serif;direction:ltr;unicode-bidi:isolate}
+h1{font-size:clamp(34px,8vw,48px);line-height:1.05;margin:18px 0 4px;text-wrap:balance}
+h1 mark{background:linear-gradient(transparent 55%,var(--hl) 55% 90%,transparent 90%);color:inherit;padding:0 4px}
+.sub{color:var(--soft);margin:0 0 22px}
+.seg{display:flex;gap:6px;background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:5px;margin-bottom:22px}
+.seg button{flex:1;padding:10px 4px;border-radius:10px;font-weight:500;font-size:15px;min-height:44px}
+.seg button.on{background:var(--blue);color:#fff}
+.menu{display:grid;gap:16px}
+.tile{display:flex;align-items:center;gap:16px;text-align:start;background:var(--paper);border-radius:20px;padding:20px;
+ box-shadow:0 2px 0 var(--line),0 10px 28px var(--shadow);transition:transform .15s}
+.tile:active{transform:scale(.98)}
+.tile svg{flex:none;width:64px;height:64px}
+.tile b{display:block;font-size:22px;line-height:1.2}.tile span{color:var(--soft);font-size:15px}
+.best{margin-top:18px;text-align:center;color:var(--soft);font-size:15px}
+.bar{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.back{width:44px;height:44px;border-radius:12px;background:var(--paper);display:grid;place-items:center;flex:none;box-shadow:0 2px 0 var(--line)}
+.prog{flex:1;height:12px;border-radius:9px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--blue);border-radius:9px;transition:width .3s}
+.count{direction:ltr;unicode-bidi:isolate;font-weight:700;font-size:15px;color:var(--soft);white-space:nowrap}
+.stage{flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:10px 0}
+.card{position:relative;height:min(52vh,340px);perspective:1200px;width:100%}
+.card .in{position:absolute;inset:0;transition:transform .45s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}
+.card.flip .in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:22px;background:var(--paper);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;
+ box-shadow:0 3px 0 var(--line),0 16px 40px var(--shadow);
+ background-image:linear-gradient(to bottom,transparent 54px,var(--red) 54px 56px,transparent 56px)}
+.face.b{transform:rotateY(180deg)}
+.face small{position:absolute;top:16px;inset-inline:0;font-size:13px;color:var(--soft);font-weight:500}
+.word{font-size:clamp(34px,10vw,54px);line-height:1.1;font-weight:600;color:var(--blue);overflow-wrap:anywhere}
+.heb{font-size:clamp(30px,8.5vw,46px);font-weight:700;line-height:1.2}
+.hint{position:absolute;bottom:16px;font-size:14px;color:var(--soft)}
+.say{position:absolute;bottom:10px;inset-inline-start:10px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--blue)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:64px}
+.big{border-radius:16px;padding:16px;font-size:19px;font-weight:700;min-height:64px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.big:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+.yes{background:var(--green);color:#fff}.no{background:var(--red);color:#fff}
+.pri{background:var(--blue);color:#fff;width:100%}.sec{background:var(--paper);color:var(--ink);width:100%;box-shadow:0 3px 0 var(--line)}
+.flipbtn{grid-column:1/-1;background:var(--hl);color:#16213f}
+.res{text-align:center;padding-top:20px}
+.ring{width:190px;height:190px;margin:10px auto 6px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring div{position:absolute;inset:0;display:grid;place-content:center;font-weight:800;font-size:44px;line-height:1}
+.ring div span{font-size:16px;font-weight:500;color:var(--soft);margin-top:6px}
+.res h2{font-size:28px;margin:8px 0 4px}.res p{color:var(--soft);margin:0 0 18px}
+.list{background:var(--paper);border-radius:16px;padding:6px 16px;margin:0 0 18px;text-align:start;box-shadow:0 2px 0 var(--line)}
+.list h3{font-size:15px;color:var(--soft);margin:10px 0 4px;font-weight:500}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.row .en{color:var(--blue);font-weight:600}
+.stack{display:grid;gap:10px}
+.hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:700}
+.hearts{display:flex;gap:4px}.hearts svg{width:28px;height:28px}
+.lvl{background:var(--hl);color:#16213f;border-radius:20px;padding:3px 12px;font-size:15px}
+.timer{height:14px;border-radius:9px;background:var(--line);overflow:hidden;margin-bottom:14px}
+.timer i{display:block;height:100%;width:100%;background:var(--green);border-radius:9px;transform-origin:right}
+.q{background:var(--paper);border-radius:22px;padding:34px 20px;text-align:center;box-shadow:0 3px 0 var(--line),0 16px 40px var(--shadow)}
+.q .word{font-size:clamp(36px,11vw,58px)}
+.opts{display:grid;gap:12px;margin-top:18px}
+.opt{background:var(--paper);border:3px solid var(--line);border-radius:16px;padding:14px;font-size:22px;font-weight:700;min-height:64px;transition:background .15s,border-color .15s}
+.opt.ok{background:var(--green);border-color:var(--green);color:#fff}
+.opt.bad{background:var(--red);border-color:var(--red);color:#fff;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.score{font-family:Fredoka,sans-serif;font-size:26px}
+.pop{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;font-size:30px;font-weight:800;color:var(--blue);opacity:0}
+.pop.go{animation:pop .9s}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}25%{opacity:1;transform:scale(1.1)}80%{opacity:1}100%{opacity:0;transform:scale(1)}}
+.sect{font-size:15px;font-weight:700;color:var(--soft);margin:26px 0 10px}
+.mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mini .tile{flex-direction:column;align-items:flex-start;gap:6px;padding:16px}
+.mini .tile b{font-size:18px}.mini .tile span{font-size:14px;line-height:1.35}
+.ico{font-size:34px;line-height:1}
+.mini .wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px}
+.qp{background:var(--paper);border-radius:22px;padding:26px 18px;text-align:center;box-shadow:0 3px 0 var(--line),0 16px 40px var(--shadow);min-height:170px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px}
+.pic{font-size:clamp(70px,22vw,110px);line-height:1.1}
+.ask{color:var(--soft);font-size:15px}
+.sent{font-family:Fredoka,Rubik,sans-serif;direction:ltr;font-size:clamp(22px,6vw,30px);line-height:1.35;font-weight:500}
+.blank{display:inline-block;min-width:3.2em;border-bottom:3px solid var(--blue);color:var(--blue);font-weight:700;padding:0 4px}
+.blank.ok{color:var(--green);border-color:var(--green)}
+.qo{display:grid;gap:10px;margin-top:16px}
+.qo.five{direction:ltr;grid-template-columns:repeat(3,minmax(0,1fr))}.qo.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+.qo .opt{font-family:Fredoka,Rubik,sans-serif;direction:ltr;font-size:20px;font-weight:600}
+.qo .opt.s{font-size:18px;text-align:left;line-height:1.35;padding:14px 16px}
+.fb{min-height:64px;margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.fb p{margin:0;font-weight:500;text-align:center}.fb .good{color:var(--green)}.fb .oops{color:var(--red)}
+.fb .tip{background:var(--hl);color:#16213f;border-radius:12px;padding:8px 12px;font-size:15px;text-align:center}
+.inline-say{display:inline-grid;place-items:center;width:40px;height:40px;vertical-align:middle;color:var(--blue)}
+.tipb{position:absolute;top:8px;inset-inline-end:10px;min-height:40px;padding:6px 14px;border-radius:20px;background:var(--hl);color:#16213f;font-weight:700;font-size:15px}
+.hintx{margin-top:12px;font-family:Fredoka,sans-serif;direction:ltr;color:var(--soft);font-size:18px;background:var(--bg);border-radius:12px;padding:4px 12px}
+@media(prefers-reduced-motion:reduce){.card .in{transition:none}.opt.bad,.pop.go{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section class="view on" id="v-menu">
+ <h1>מתרגלים מילים <mark class="en">In the Kitchen</mark></h1>
+ <p class="sub">בחרי רשימה ואיך לתרגל</p>
+ <div class="seg" id="set">
+  <button data-s="all" class="on">כל המילים</button>
+  <button data-s="a">מילים 1–15</button>
+  <button data-s="b">מילים 16–30</button>
+ </div>
+ <div class="menu">
+  <button class="tile" id="go-cards">
+   <svg viewBox="0 0 64 64"><rect x="10" y="14" width="38" height="44" rx="6" fill="#ffe14d" transform="rotate(-10 29 36)"/><rect x="16" y="8" width="38" height="44" rx="6" fill="#1d3fbf"/><path d="M24 22h22M24 30h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+   <div><b>כרטיסיות</b><span>רואים מילה באנגלית, הופכים, ומסמנים אם ידעת</span></div>
+  </button>
+  <button class="tile" id="go-game">
+   <svg viewBox="0 0 64 64"><circle cx="32" cy="35" r="23" fill="#e2463b"/><circle cx="32" cy="35" r="17" fill="#fff"/><rect x="27" y="4" width="10" height="8" rx="2" fill="#e2463b"/><path d="M32 35V23M32 35l8 5" stroke="#16213f" stroke-width="4" stroke-linecap="round"/></svg>
+   <div><b>מירוץ נגד השעון</b><span>בוחרים תרגום נכון מתוך 3. כל שלב מהיר יותר, 3 פסילות</span></div>
+  </button>
+ </div>
+ <p class="sect">תרגולים עם המילים</p>
+ <div class="mini">
+  <button class="tile" data-q="pic"><span class="ico">🧁</span><b>מילה לתמונה</b><span>רואים תמונה ובוחרים את המילה</span></button>
+  <button class="tile" data-q="ps"><span class="ico">🖼️</span><b>משפט לתמונה</b><span>בוחרים את המשפט שמתאים לתמונה</span></button>
+  <button class="tile wide" data-q="fill"><span class="ico">✏️</span><div><b>השלמת משפטים</b><span>בוחרים את המילה החסרה במשפט</span></div></button>
+ </div>
+ <p class="sect">דקדוק</p>
+ <div class="mini">
+  <button class="tile wide" data-q="be"><span class="ico en" style="font-size:22px;font-weight:700;color:var(--blue)">is / has</span><div><b>am / is / are / have / has</b><span>משלימים את המשפט עם המילה הנכונה</span></div></button>
+ </div>
+ <p class="best" id="best"></p>
+</section>
+
+<section class="view" id="v-cards">
+ <div class="bar"><button class="back" data-home aria-label="חזרה"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  <div class="prog"><i id="c-prog"></i></div><span class="count" id="c-count"></span></div>
+ <div class="stage">
+  <div id="c-slot"></div>
+  <div class="btns" id="c-btns"></div>
+ </div>
+</section>
+
+<section class="view" id="v-game">
+ <div class="bar"><button class="back" data-home aria-label="חזרה"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  <div class="hud" style="flex:1;margin:0"><span class="hearts" id="g-hearts"></span><span class="lvl" id="g-lvl"></span><span class="score" id="g-score">0</span></div></div>
+ <div class="timer"><i id="g-timer"></i></div>
+ <div class="q"><div class="word en" id="g-word"></div></div>
+ <div class="opts" id="g-opts"></div>
+</section>
+
+<section class="view" id="v-quiz">
+ <div class="bar"><button class="back" data-home aria-label="חזרה"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  <div class="prog"><i id="q-prog"></i></div><span class="count" id="q-count"></span></div>
+ <div class="qp" id="q-prompt"></div>
+ <div class="qo" id="q-opts"></div>
+ <div class="fb" id="q-fb"></div>
+</section>
+
+<section class="view" id="v-res"><div class="res" id="res"></div></section>
+</div>
+<div class="pop" id="pop"></div>
+
+<script>
+{
+const A=[["smell","להריח"],["mix","לערבב"],["pour","למזוג, לשפוך"],["taste","לטעום"],["snack","חטיף"],["sweet","מתוק, ממתק"],["gram","גרם"],["a bit","קצת"],["break","לשבור, הפסקה"],["none","אף אחד, כלום"],["too much","יותר מדי"],["write down","לרשום"],["give in","להגיש, להיכנע"],["give out","לחלק"],["put","לשים"]];
+const B=[["bowl","קערה"],["want","לרצות"],["sugar","סוכר"],["flour","קמח"],["cook","לבשל"],["bake","לאפות"],["recipe","מתכון"],["cut","לחתוך"],["teaspoon","כפית"],["close","לסגור"],["open","לפתוח"],["once a ...","פעם ב..."],["plan","לתכנן, תוכנית"],["meal","ארוחה"],["glass / cup","כוס"]];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let setKey=store.get("kt-set")||"all";
+const words=()=>(setKey==="a"?A:setKey==="b"?B:A.concat(B)).map(([en,he,hint])=>({en,he,hint}));
+const show=id=>{document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id===id));window.scrollTo(0,0)};
+const say=t=>{try{const u=new SpeechSynthesisUtterance(t.replace(/\(.*?\)|\.\.\./g,""));u.lang="en-US";u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+const spk='<svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+function menu(){
+ document.querySelectorAll("#set button").forEach(b=>b.classList.toggle("on",b.dataset.s===setKey));
+ const best=+store.get("kt-best-"+setKey)||0;
+ $("#best").textContent=`${words().length} מילים ברשימה`+(best?` · שיא במירוץ: ${best} נקודות`:"");
+ stopGame();show("v-menu");
+}
+$("#set").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;setKey=b.dataset.s;store.set("kt-set",setKey);menu()});
+document.querySelectorAll("[data-home]").forEach(b=>b.onclick=menu);
+
+/* ---------- flashcards ---------- */
+let C;
+function startCards(list){
+ const deck=shuffle(list||words());
+ C={total:deck.length,queue:deck,done:0,firstTry:0,missed:new Set(),missList:[],busy:false};
+ show("v-cards");nextCard();
+}
+function nextCard(){
+ $("#c-prog").style.width=(C.done/C.total*100)+"%";
+ $("#c-count").textContent=`${C.done} / ${C.total}`;
+ if(!C.queue.length)return cardsDone();
+ const w=C.queue[0];
+ // Fresh card element each time, back face stays EMPTY until the flip, so the next meaning is never visible early.
+ $("#c-slot").innerHTML=`<div class="card" id="card" role="button" tabindex="0" aria-label="הפוך כרטיס"><div class="in">
+  <div class="face a"><small>English</small><div class="word en">${esc(w.en)}</div><span class="hint">לחצי כדי להפוך</span>${w.hint?`<button class="tipb">רמז</button><div class="hintx" hidden>${esc(w.hint)}</div>`:""}
+  <button class="say" aria-label="השמע">${spk}</button></div>
+  <div class="face b"><small>עברית</small><div class="heb" id="back"></div><div class="en" style="margin-top:10px;color:var(--soft)">${esc(w.en)}</div></div></div></div>`;
+ $("#c-btns").innerHTML=`<button class="big flipbtn" id="flip">הפוך כרטיס</button>`;
+ C.flipped=false;C.busy=false;
+ $("#card").onclick=e=>{if(e.target.closest(".say")){e.stopPropagation();say(w.en);return}if(e.target.closest(".tipb")){e.stopPropagation();$("#card .hintx").hidden=false;e.target.remove();return}flip()};
+ $("#flip").onclick=flip;
+}
+function flip(){
+ if(C.flipped)return;C.flipped=true;
+ const w=C.queue[0];
+ $("#back").textContent=w.he;
+ $("#card").classList.add("flip");
+ $("#c-btns").innerHTML=`<button class="big yes" id="yes">ידעתי</button><button class="big no" id="no">לא ידעתי</button>`;
+ $("#yes").onclick=()=>mark(true);$("#no").onclick=()=>mark(false);
+}
+function mark(knew){
+ if(C.busy||!C.flipped)return;C.busy=true;
+ const w=C.queue.shift();
+ if(knew){C.done++;if(!C.missed.has(w.en))C.firstTry++}
+ else{if(!C.missed.has(w.en)){C.missed.add(w.en);C.missList.push(w)}
+  const pos=Math.min(C.queue.length,3+Math.floor(Math.random()*3));C.queue.splice(pos,0,w)}
+ nextCard();
+}
+function ring(p,col){const r=80,L=2*Math.PI*r;return `<svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="${r}" fill="none" stroke="var(--line)" stroke-width="16"/><circle cx="95" cy="95" r="${r}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${L*p} ${L}"/></svg>`}
+function cardsDone(){
+ const k=C.firstTry,n=C.total,p=n?k/n:0;
+ const msg=p===1?"מושלם! ידעת הכל":p>=.8?"כל הכבוד!":p>=.5?"יפה מאוד, ממשיכים לתרגל":"התחלה טובה, עוד סיבוב?";
+ const miss=C.missList.map(w=>`<div class="row"><span class="en">${esc(w.en)}</span><span>${esc(w.he)}</span></div>`).join("");
+ $("#res").innerHTML=`<div class="ring">${ring(p,"var(--green)")}<div>${k}<span>מתוך ${n}</span></div></div>
+  <h2>${msg}</h2><p>ידעת מיד ${k} מילים מתוך ${n}</p>
+  ${miss?`<div class="list"><h3>מילים לחזור עליהן (${C.missList.length})</h3>${miss}</div>`:""}
+  <div class="stack">${miss?`<button class="big pri" id="r-miss">תרגול רק של המילים שלא ידעתי</button>`:""}
+  <button class="big ${miss?"sec":"pri"}" id="r-again">סיבוב חדש (סדר אחר)</button><button class="big sec" data-h>לתפריט</button></div>`;
+ const ml=C.missList.slice();
+ if(miss)$("#r-miss").onclick=()=>startCards(ml);
+ $("#r-again").onclick=()=>startCards();$("#res [data-h]").onclick=menu;
+ show("v-res");
+}
+
+/* ---------- timed game ---------- */
+let G,raf;
+const heart=on=>`<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.3C1 8 3.3 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.5 0 5.8 3.5 4.3 7.2C19.5 16.4 12 21 12 21z" fill="${on?"var(--red)":"var(--line)"}"/></svg>`;
+const limit=()=>Math.max(2.2,7-(G.level-1)*0.7);
+function startGame(){
+ G={pool:words(),bag:[],lives:3,score:0,correct:0,level:1,wrong:[],lock:false};
+ show("v-game");hud();ask();
+}
+function hud(){
+ $("#g-hearts").innerHTML=[0,1,2].map(i=>heart(i<G.lives)).join("");
+ $("#g-lvl").textContent="שלב "+G.level;$("#g-score").textContent=G.score;
+}
+function ask(){
+ if(!G.bag.length)G.bag=shuffle(G.pool);
+ const w=G.bag.pop();G.cur=w;G.lock=false;
+ const others=shuffle(G.pool.filter(x=>x.he!==w.he));
+ const opts=[w.he];for(const o of others){if(opts.length===3)break;if(!opts.includes(o.he))opts.push(o.he)}
+ G.opts=shuffle(opts);
+ $("#g-word").textContent=w.en;
+ $("#g-opts").innerHTML=G.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join("");
+ G.t0=performance.now();G.lim=limit()*1000;tick();
+}
+function tick(){
+ cancelAnimationFrame(raf);
+ const step=()=>{const left=1-(performance.now()-G.t0)/G.lim;const t=$("#g-timer");
+  t.style.transform=`scaleX(${Math.max(0,left)})`;t.style.background=left>.5?"var(--green)":left>.25?"#f2a516":"var(--red)";
+  if(left<=0){answer(-1);return}raf=requestAnimationFrame(step)};
+ raf=requestAnimationFrame(step);
+}
+function stopGame(){cancelAnimationFrame(raf);if(G)G.lock=true;clearTimeout(G&&G.to)}
+function popup(t){const p=$("#pop");p.textContent=t;p.classList.remove("go");void p.offsetWidth;p.classList.add("go")}
+function answer(i){
+ if(G.lock)return;G.lock=true;cancelAnimationFrame(raf);
+ const btns=[...document.querySelectorAll(".opt")],ci=G.opts.indexOf(G.cur.he);
+ btns[ci].classList.add("ok");
+ if(i===ci){
+  const left=Math.max(0,1-(performance.now()-G.t0)/G.lim);
+  G.score+=10*G.level+Math.round(left*10*G.level);G.correct++;
+  if(G.correct%5===0){G.level++;popup("שלב "+G.level+" – מהר יותר!")}
+ }else{
+  if(i>=0)btns[i].classList.add("bad");else popup("נגמר הזמן");
+  G.lives--;G.wrong.push(G.cur);
+ }
+ hud();
+ G.to=setTimeout(()=>G.lives<=0?gameOver():ask(),i===ci?550:1300);
+}
+$("#g-opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(b)answer(+b.dataset.i)});
+function gameOver(){
+ const key="kt-best-"+setKey,best=+store.get(key)||0,rec=G.score>best;if(rec)store.set(key,G.score);
+ const seen=new Set(),wr=G.wrong.filter(w=>!seen.has(w.en)&&seen.add(w.en));
+ $("#res").innerHTML=`<div class="ring">${ring(Math.min(1,G.level/10),"var(--blue)")}<div>${G.score}<span>נקודות</span></div></div>
+  <h2>${rec?"שיא חדש!":"המשחק נגמר"}</h2><p>${G.correct} תשובות נכונות · הגעת לשלב ${G.level}${rec?"":` · השיא: ${best}`}</p>
+  ${wr.length?`<div class="list"><h3>כדאי לחזור על</h3>${wr.map(w=>`<div class="row"><span class="en">${esc(w.en)}</span><span>${esc(w.he)}</span></div>`).join("")}</div>`:""}
+  <div class="stack"><button class="big pri" id="r-game">שחקי שוב</button><button class="big sec" data-h>לתפריט</button></div>`;
+ $("#r-game").onclick=startGame;$("#res [data-h]").onclick=menu;
+ show("v-res");
+}
+
+/* ---------- exercises ---------- */
+const HE=Object.fromEntries(A.concat(B).map(([e,h])=>[e,h]));
+const PIC=[["👃🌸","smell"],["🥄🔄","mix"],["🫗","pour"],["😋","taste"],["🍿","snack"],["🍭","sweet"],["⚖️","gram"],["🤏","a bit"],["🥚💥","break"],["🍰🍰🍰🍰🍰","too much"],["📝","write down"],["🎁👧👦","give out"],["🥣","bowl"],["🙋‍♀️","want"],["🌾","flour"],["👩‍🍳🍲","cook"],["🧁🔥","bake"],["📜🍰","recipe"],["🔪🥕","cut"],["🔒🚪","close"],["🔓📦","open"],["🗓️✏️","plan"],["🍽️","meal"],["🥛","glass / cup"]];
+const PS=[["🍪👃","Mmm! The cookies smell great!","I cut the cookies with a key.","I pour the cookies into a glass."],
+["🔪🥕","She cuts the carrot.","She pours the carrot.","She drinks the carrot."],
+["🧁🔥","We bake cupcakes in the oven.","We drink cupcakes from a glass.","We open cupcakes with a key."],
+["🥛","He pours milk into a glass.","He cuts the milk with a knife.","He bakes the milk in the oven."],
+["👩‍🍳🍲","Mom cooks soup for dinner.","Mom writes down a snack.","Mom gives out flour."],
+["📝📜","Write down the recipe in your notebook.","Bake the recipe in your notebook.","Pour the recipe in your notebook."],
+["🍰🍰🍰😵","He ate too much cake!","He ate none of the cake.","He ate a bit of cake."],
+["🤏🧂","Add a bit of salt.","Add too much salt.","Add a bowl of salt."],
+["🥚💥🥣","Break two eggs into the bowl.","Close two eggs in the bowl.","Write down two eggs in the bowl."],
+["🎁👧👦","The teacher gives out presents.","The teacher cooks the presents.","The teacher pours the presents."],
+["🔒🚪","Please close the door.","Please taste the door.","Please bake the door."],
+["🍿📺","I eat a snack and watch TV.","I cook a meal in the TV.","I pour the TV into a bowl."],
+["🍽️👨‍👩‍👧","The family eats a meal together.","The family bakes a glass together.","The family cuts the door together."],
+["🥄🍬","Add one teaspoon of sugar.","Cut the sugar with a knife.","Pour the sugar into your shoe."],
+["🌾🥣","Put the flour in the bowl.","Put the flour in your pocket.","Drink the flour from a glass."],
+["😋🍲","Taste the soup. Is it good?","Close the soup, please.","Write down the soup."],
+["🍭","This candy is very sweet.","This candy is a meal.","This candy is a teaspoon."],
+["🥄🔄🥣","Mix the eggs and the sugar.","Open the eggs and the sugar.","Smell the door and the window."],
+["🔓📦","She opens the box.","She bakes the box.","She cuts the box into a glass."],
+["🙋‍♀️🍕","I want a piece of pizza, please.","I bake a glass of pizza.","I close the pizza."]];
+const FILL=[["Mmm! This cake ___ great!","smells","cuts","opens","bakes"],
+["___ the eggs and the sugar with a spoon.","Mix","Close","Write","Break"],
+["Can you ___ some water into my glass?","pour","cut","bake","break"],
+["Can I ___ your soup? It looks good!","taste","close","cut","plan"],
+["I'm hungry. Can I have a ___?","snack","teaspoon","recipe","gram"],
+["Chocolate is very ___.","sweet","none","open","once"],
+["Add 200 ___ of flour.","grams","bowls","snacks","plans"],
+["The soup needs a ___ more salt.","bit","much","none","lot"],
+["Be careful! Don't ___ the glass!","break","taste","mix","want"],
+["I have three apples and you have ___.","none","much","bit","once"],
+["Don't eat too ___ chocolate!","much","bit","none","sweet"],
+["Please write ___ the recipe in your notebook.","down","out","in","on"],
+["The teacher gives ___ the tests to the class.","out","down","up","on"],
+["Please give ___ your homework tomorrow.","in","out","down","off"],
+["___ the cake in the oven.","Put","Taste","Smell","Want"],
+["Put the flour in a big ___.","bowl","glass","snack","recipe"],
+["I ___ a new bike for my birthday.","want","cook","pour","bake"],
+["Tea with ___ is sweet.","sugar","flour","soap","salt"],
+["We need ___, eggs and milk to make a cake.","flour","bowls","recipes","plans"],
+["My dad likes to ___ dinner for us.","cook","break","close","open"],
+["Let's ___ a cake for Mom's birthday!","bake","pour","smell","break"],
+["Grandma has a great ___ for cookies.","recipe","teaspoon","meal","bowl"],
+["___ the bread with a knife.","Cut","Pour","Mix","Taste"],
+["Add one ___ of salt.","teaspoon","glass","meal","plan"],
+["It's cold. Please ___ the window.","close","cut","bake","taste"],
+["___ your book on page 20.","Open","Close","Pour","Mix"],
+["We go to the cinema once a ___.","week","bit","much","bowl"],
+["Let's ___ our trip to the beach.","plan","pour","bake","break"],
+["Breakfast is my favorite ___ of the day.","meal","bowl","snack","teaspoon"],
+["Can I have a ___ of water, please?","glass","bowl","teaspoon","gram"]];
+const BE=[["I ___ ten years old.","am"],["She ___ my best friend.","is"],["They ___ at school.","are"],["We ___ a big dog.","have"],["He ___ a new bike.","has"],["My cat ___ green eyes.","has"],["You ___ very clever.","are"],["The book ___ on the table.","is"],["My parents ___ a red car.","have"],["I ___ two brothers.","have"],["Dan and Noa ___ in the park.","are"],["The island ___ beautiful.","is"],["I ___ afraid of the dark.","am"],["She ___ long hair.","has"],["It ___ cold today.","is"],["We ___ happy today.","are"],["My grandma ___ a big garden.","has"],["The children ___ glad.","are"],["I ___ a message for you.","have"],["Tom ___ the flu.","has"],["I ___ in my room.","am"],["You ___ a nice smile.","have"],["Our team ___ ready.","is"],["The visitors ___ here.","are"],["My dog ___ a red ball.","has"],["We ___ a lot of homework.","have"],["This pizza ___ tasty.","is"],["I ___ hungry.","am"],["They ___ three cats.","have"],["Mom ___ a new phone.","has"],["The mountains ___ high.","are"],["My teacher ___ very nice.","is"],["I ___ not tired.","am"],["Birds ___ two legs.","have"],["The nurse ___ a white coat.","has"]];
+const RULE={am:"עם I משתמשים ב־am",is:"עם he / she / it (אחד) משתמשים ב־is",are:"עם we / you / they (רבים) משתמשים ב־are",have:"עם I / we / you / they משתמשים ב־have",has:"עם he / she / it (אחד) משתמשים ב־has"};
+const QT={
+ pic:{n:12,make:()=>PIC.map(([p,w])=>({pic:p,ans:w,opts:[w,...shuffle(PIC.filter(x=>x[1]!==w)).slice(0,2).map(x=>x[1])],tip:`${w} = ${HE[w]}`}))},
+ ps:{n:10,make:()=>PS.map(([p,a,...o])=>({pic:p,ans:a,opts:[a,...o],long:1,ask:"איזה משפט מתאים לתמונה?"}))},
+ fill:{n:12,make:()=>FILL.map(([t,a,...o])=>({sent:t,ans:a,opts:[a,...o],tip:HE[a]?`${a} = ${HE[a]}`:""}))},
+ be:{n:15,make:()=>BE.map(([t,a])=>({sent:t,ans:a,opts:["am","is","are","have","has"],keep:1,tip:RULE[a]}))}};
+let Q;
+function startQuiz(type,list){
+ const items=list||shuffle(QT[type].make()).slice(0,QT[type].n);
+ Q={type,items,i:0,ok:0,wrong:[]};show("v-quiz");askQ();
+}
+const sentHTML=(t,fill,ok)=>esc(t).replace("___",`<span class="blank${ok?" ok":""}">${fill?esc(fill):"&nbsp;"}</span>`);
+function askQ(){
+ const it=Q.items[Q.i],n=Q.items.length;
+ $("#q-prog").style.width=(Q.i/n*100)+"%";$("#q-count").textContent=`${Q.i+1} / ${n}`;
+ $("#q-prompt").innerHTML=it.pic?`<div class="pic">${it.pic}</div><div class="ask">${it.ask||"מה רואים בתמונה?"}</div>`
+  :`<div class="ask">בחרי את המילה החסרה</div><div class="sent">${sentHTML(it.sent)}</div>`;
+ it.shown=it.keep?it.opts:shuffle(it.opts);
+ const o=$("#q-opts");o.className="qo"+(it.keep?" five":it.long?"":" four");
+ o.innerHTML=it.shown.map((x,i)=>`<button class="opt${it.long?" s":""}" data-i="${i}">${esc(x)}</button>`).join("");
+ $("#q-fb").innerHTML="";Q.lock=false;
+}
+function answerQ(i){
+ if(Q.lock)return;Q.lock=true;
+ const it=Q.items[Q.i],btns=[...document.querySelectorAll("#q-opts .opt")],ci=it.shown.indexOf(it.ans),good=i===ci;
+ btns[ci].classList.add("ok");
+ if(good)Q.ok++;else{btns[i].classList.add("bad");Q.wrong.push(it)}
+ if(it.sent)$("#q-prompt .sent").innerHTML=sentHTML(it.sent,it.ans,1);
+ const full=it.sent?it.sent.replace("___",it.ans):it.long?it.ans:it.ans;
+ $("#q-fb").innerHTML=`<p class="${good?"good":"oops"}">${good?"נכון!":"לא נורא – התשובה הנכונה מסומנת בירוק"} <button class="inline-say" id="q-say" aria-label="השמע">${spk}</button></p>
+  ${it.tip?`<div class="tip">${esc(it.tip)}</div>`:""}<button class="big pri" id="q-next">${Q.i+1<Q.items.length?"הבא":"לתוצאות"}</button>`;
+ $("#q-say").onclick=()=>say(full);$("#q-next").onclick=nextQ;$("#q-next").focus();
+}
+function nextQ(){if(++Q.i<Q.items.length)askQ();else quizDone()}
+$("#q-opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(b)answerQ(+b.dataset.i)});
+function quizDone(){
+ const k=Q.ok,n=Q.items.length,p=k/n,type=Q.type,wr=Q.wrong.slice();
+ const msg=p===1?"מושלם!":p>=.8?"כל הכבוד!":p>=.5?"יפה מאוד!":"ממשיכים לתרגל!";
+ const line=it=>`<div class="row"><span class="en">${it.sent?esc(it.sent.replace("___",it.ans)):it.pic+" "+esc(it.ans)}</span></div>`;
+ $("#res").innerHTML=`<div class="ring">${ring(p,"var(--green)")}<div>${k}<span>מתוך ${n}</span></div></div>
+  <h2>${msg}</h2><p>ענית נכון על ${k} שאלות מתוך ${n}</p>
+  ${wr.length?`<div class="list"><h3>התשובות הנכונות לשאלות שטעית בהן</h3>${wr.map(line).join("")}</div>`:""}
+  <div class="stack">${wr.length?`<button class="big pri" id="r-miss">לתרגל שוב את הטעויות</button>`:""}
+  <button class="big ${wr.length?"sec":"pri"}" id="r-again">סיבוב חדש</button><button class="big sec" data-h>לתפריט</button></div>`;
+ if(wr.length)$("#r-miss").onclick=()=>startQuiz(type,shuffle(wr));
+ $("#r-again").onclick=()=>startQuiz(type);$("#res [data-h]").onclick=menu;
+ show("v-res");
+}
+document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>startQuiz(b.dataset.q));
+
+$("#go-cards").onclick=()=>startCards();$("#go-game").onclick=startGame;
+document.addEventListener("keydown",e=>{
+ if($("#v-cards").classList.contains("on")){
+  if(e.key===" "||e.key==="Enter"){e.preventDefault();C.flipped?null:flip()}
+  else if(C.flipped&&(e.key==="ArrowRight"||e.key==="1"))mark(true);
+  else if(C.flipped&&(e.key==="ArrowLeft"||e.key==="2"))mark(false);
+ }else if($("#v-game").classList.contains("on")&&/^[123]$/.test(e.key))answer(+e.key-1);
+ else if($("#v-quiz").classList.contains("on")){if(Q.lock&&e.key==="Enter"){e.preventDefault();nextQ()}else if(!Q.lock&&/^[1-5]$/.test(e.key)&&+e.key<=Q.items[Q.i].shown.length)answerQ(+e.key-1)}
+});
+menu();
+}
+</script>
+</body>
+</html>
